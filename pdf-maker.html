@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Document Studio — DocuMotion</title>
+  <link rel="stylesheet" href="studio.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    .studio{padding:30px 0 80px}.doc-top{display:flex;align-items:center;gap:12px;margin-bottom:16px}.doc-name{flex:1;border:0;border-bottom:1px solid transparent;background:transparent;color:var(--text);font:600 22px 'Playfair Display',serif;outline:none;padding:8px 0}.doc-name:focus{border-color:var(--gold)}.status{color:var(--mint);font-size:12px;min-width:100px;text-align:right}.editor-frame{background:#12131c;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 22px 60px #0005}.toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line);background:#191a26}.tool{height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#262735;color:var(--text);font:600 13px 'DM Sans';cursor:pointer}.tool:hover,.tool.active{border-color:var(--gold);color:var(--gold)}.tool select,.tool input{background:transparent;border:0;color:inherit;font:inherit;outline:0;max-width:115px}.separator{height:27px;width:1px;background:var(--line);margin:0 2px}.workspace{padding:32px;min-height:760px;background:radial-gradient(circle at 50% 10%,#303242,#11121a 65%);overflow:auto}.paper{width:min(100%,794px);min-height:1050px;margin:auto;padding:74px 78px;background:#fff;color:#17151b;box-shadow:0 20px 50px #0008;font:17px/1.65 Georgia,serif;position:relative}.document-content{min-height:880px;outline:none;white-space:pre-wrap}.document-content:empty:before{content:attr(data-placeholder);color:#99939e}.document-content img{display:block;max-width:100%;height:auto;margin:16px 0;border-radius:4px}.paper.a4{width:min(100%,794px);min-height:1123px}.paper.letter{width:min(100%,816px);min-height:1056px}.paper.landscape{width:min(100%,1056px);min-height:816px}.paper-footer{position:absolute;bottom:22px;left:78px;right:78px;border-top:1px solid #ddd;padding-top:8px;color:#8a858d;font:11px Arial;display:flex;justify-content:space-between;pointer-events:none}.settings-drawer{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:16px;background:#171824;border-top:1px solid var(--line)}.setting label{display:block;font-size:10px;color:var(--muted);letter-spacing:1px;font-weight:700;text-transform:uppercase;margin-bottom:6px}.setting input,.setting select{width:100%;background:#272836;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px;font:13px 'DM Sans'}.toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);padding-top:3px}.hidden{display:none!important}@media(max-width:760px){.doc-top{flex-wrap:wrap}.status{width:100%;text-align:left}.workspace{padding:12px}.paper{padding:42px 30px;min-height:740px}.paper-footer{left:30px;right:30px}.settings-drawer{grid-template-columns:1fr 1fr}.toolbar{gap:5px}.tool{padding:0 8px}.tool select{max-width:80px}}@media(max-width:460px){.settings-drawer{grid-template-columns:1fr}.doc-top .btn-alt{display:none}}
+  </style>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#080d1c">  <link rel="stylesheet" href="devpost-theme.css">
+</head>
+<body>
+  <div class="shell">
+    <script src="site-chrome.js" data-nav></script>
+    <main class="studio">
+      <div class="doc-top"><input id="docName" class="doc-name" value="Untitled document" aria-label="Document title"><label class="btn-alt tool" for="pdfInput">Open PDF</label><input id="pdfInput" type="file" accept="application/pdf" hidden><button class="btn-alt tool" id="newDoc">New</button><button class="btn" id="downloadPdf">Download PDF</button><span class="status" id="status">Ready to write</span></div>
+      <section class="editor-frame">
+        <div class="toolbar" id="toolbar">
+          <button class="tool" data-command="undo" title="Undo">↶</button><button class="tool" data-command="redo" title="Redo">↷</button><span class="separator"></span>
+          <button class="tool" data-command="bold" title="Bold"><b>B</b></button><button class="tool" data-command="italic" title="Italic"><i>I</i></button><button class="tool" data-command="underline" title="Underline"><u>U</u></button><button class="tool" data-command="strikeThrough" title="Strikethrough">S̶</button><span class="separator"></span>
+          <label class="tool"><select id="fontName" title="Font family"><option value="Georgia">Georgia</option><option value="Arial">Arial</option><option value="Times New Roman">Times</option><option value="Courier New">Courier</option></select></label><label class="tool"><select id="fontSize" title="Text size"><option value="3">14 px</option><option value="4" selected>17 px</option><option value="5">22 px</option><option value="6">28 px</option></select></label><input class="tool" id="textColor" type="color" value="#17151b" title="Text color"><span class="separator"></span>
+          <button class="tool" data-command="justifyLeft" title="Align left">≡</button><button class="tool" data-command="justifyCenter" title="Centre">≡</button><button class="tool" data-command="justifyRight" title="Align right">≡</button><button class="tool" data-command="justifyFull" title="Justify">☰</button><span class="separator"></span>
+          <button class="tool" id="deleteSelection" title="Delete selected text">Remove text</button><label class="tool" for="imageInput" title="Insert image">Add image</label><input id="imageInput" type="file" accept="image/*" hidden><button class="tool" id="toggleSettings" title="Page and export settings">Page settings</button>
+        </div>
+        <div class="workspace"><article id="paper" class="paper a4"><div id="documentContent" class="document-content" contenteditable="true" spellcheck="true" data-placeholder="Start writing your document here…"></div><div class="paper-footer"></div></article></div>
+        <div class="settings-drawer hidden" id="settings">
+          <div class="setting"><label>Page size</label><select id="pageSize"><option value="a4">A4</option><option value="letter">US Letter</option><option value="landscape">Landscape</option></select></div>
+          <div class="setting"><label>Watermark</label><input id="watermark" placeholder="e.g. DRAFT or @yourchannel"></div>
+          <div class="setting"><label>Watermark color</label><input id="watermarkColor" type="color" value="#d7c193"></div>
+          <label class="toggle"><input id="pageNumbers" type="checkbox" checked> Add page numbers</label><label class="toggle"><input id="watermarkOn" type="checkbox"> Show watermark</label><label class="toggle"><input id="saveLocal" type="checkbox" checked> Save draft locally</label>
+        </div>
+      </section>
+    </main>
+  </div>
+<script>
+  const $=id=>document.getElementById(id), editor=$('documentContent'), paper=$('paper'), status=$('status');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const draftKey='docucreator-document-draft';
+  function setStatus(message,error=false){status.textContent=message;status.style.color=error?'#e49685':'var(--mint)'}
+  let savedRange=null;
+  function captureSelection(){const selection=window.getSelection();if(!selection?.rangeCount)return;const range=selection.getRangeAt(0);if(editor.contains(range.commonAncestorContainer))savedRange=range.cloneRange()}
+  function focus(){editor.focus();if(savedRange){const selection=window.getSelection();selection.removeAllRanges();selection.addRange(savedRange)}}
+  function run(command,value=null){focus();document.execCommand(command,false,value);captureSelection();saveDraft()}
+  function footer(){const el=paper.querySelector('.paper-footer');el.innerHTML=`<span>${$('watermarkOn').checked?$('watermark').value:''}</span><span>${$('pageNumbers').checked?'Page 1':''}</span>`}
+  function saveDraft(){if(!$('saveLocal').checked)return;localStorage.setItem(draftKey,JSON.stringify({name:$('docName').value,html:editor.innerHTML,page:$('pageSize').value,watermark:$('watermark').value,color:$('watermarkColor').value,numbers:$('pageNumbers').checked,watermarkOn:$('watermarkOn').checked}))}
+  function restoreDraft(){try{const d=JSON.parse(localStorage.getItem(draftKey)||'null');if(!d)return;$('docName').value=d.name||$('docName').value;editor.innerHTML=d.html||'';savedRange=null;editor.querySelector('.paper-footer')?.remove();$('pageSize').value=d.page||'a4';$('watermark').value=d.watermark||'';$('watermarkColor').value=d.color||'#d7c193';$('pageNumbers').checked=d.numbers!==false;$('watermarkOn').checked=!!d.watermarkOn;applyPage()}catch(e){}}
+  function applyPage(){paper.className='paper '+$('pageSize').value;footer();saveDraft()}
+  ['keyup','mouseup','touchend','focus','input'].forEach(type=>editor.addEventListener(type,captureSelection));
+  document.addEventListener('selectionchange',captureSelection);
+  document.querySelectorAll('[data-command]').forEach(button=>{button.addEventListener('mousedown',event=>event.preventDefault());button.addEventListener('click',()=>run(button.dataset.command))});
+  $('fontName').addEventListener('change',event=>run('fontName',event.target.value));
+  $('fontSize').addEventListener('change',event=>run('fontSize',event.target.value));
+  $('textColor').addEventListener('input',event=>run('foreColor',event.target.value));
+  $('deleteSelection').onclick=()=>run('delete');
+  $('toggleSettings').onclick=()=>$('settings').classList.toggle('hidden');
+  ['pageSize','watermark','watermarkColor','pageNumbers','watermarkOn','saveLocal'].forEach(id=>$(id).addEventListener('input',applyPage));
+  $('newDoc').onclick=()=>{if(editor.innerText.trim()&&!confirm('Start a new document? Your current text will be cleared.'))return;editor.innerHTML='';savedRange=null;$('docName').value='Untitled document';applyPage();setStatus('New document ready');focus()};
+    $('imageInput').addEventListener('change', event=>{const file=event.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{focus();document.execCommand('insertImage',false,reader.result);setStatus('Image inserted.');saveDraft()};reader.readAsDataURL(file);event.target.value=''});
+  async function extractPdfText(file){const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,pages=[];for(let n=1;n<=doc.numPages;n++){const items=(await (await doc.getPage(n)).getTextContent()).items,lines=[];for(const item of items){const y=Math.round(item.transform[5]);let line=lines.find(entry=>Math.abs(entry.y-y)<3);if(!line){line={y,parts:[]};lines.push(line)}line.parts.push({x:item.transform[4],text:item.str})}pages.push(lines.sort((a,b)=>b.y-a.y).map(line=>line.parts.sort((a,b)=>a.x-b.x).map(part=>part.text).join(' ').replace(/\s+/g,' ').trim()).filter(Boolean).join('\n'))}return {doc,pages}}
+  $('pdfInput').addEventListener('change',async event=>{const file=event.target.files[0];if(!file)return;try{setStatus('Reading selectable PDF text…');const {pages}=await extractPdfText(file);savedRange=null;editor.innerText=pages.join('\n\n');$('docName').value=file.name.replace(/\.pdf$/i,'');applyPage();setStatus('Text imported. Edit and export your new PDF.')}catch(e){setStatus('This PDF has no selectable text to import.',true)}});
+  function filename(){return ($('docName').value.trim()||'document').replace(/[^a-z0-9-_]+/gi,'-').replace(/^-|-$/g,'')+'.pdf'}
+  function addPdfOverlays(doc){const total=doc.getNumberOfPages(),w=doc.internal.pageSize.getWidth(),h=doc.internal.pageSize.getHeight();for(let page=1;page<=total;page++){doc.setPage(page);if($('watermarkOn').checked&&$('watermark').value.trim()){doc.setTextColor($('watermarkColor').value);doc.setFont('helvetica','bold');doc.setFontSize(28);doc.text($('watermark').value,w/2,h/2,{align:'center',angle:45})}if($('pageNumbers').checked){doc.setTextColor('#777777');doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text(`Page ${page} of ${total}`,w-15,h-10,{align:'right'})}}}
+  $('downloadPdf').onclick=()=>{const text=editor.innerText.trim();if(!text)return setStatus('Write something before exporting.',true);if(!window.jspdf)return setStatus('PDF tools did not load. Check your connection.',true);try{setStatus('Building your PDF…');const landscape=$('pageSize').value==='landscape';const doc=new jspdf.jsPDF({unit:'mm',format:$('pageSize').value==='letter'?'letter':'a4',orientation:landscape?'landscape':'portrait'});const width=doc.internal.pageSize.getWidth(),height=doc.internal.pageSize.getHeight(),margin=18,maxWidth=width-margin*2;const size=12,lineHeight=6.2;doc.setFont('times','normal');doc.setFontSize(size);doc.setTextColor('#1b1820');let y=margin;for(const paragraph of text.split(/\n/)){const lines=paragraph.trim()?doc.splitTextToSize(paragraph,maxWidth):[''];for(const line of lines){if(y>height-margin-12){doc.addPage();y=margin}doc.text(line||' ',margin,y);y+=lineHeight}y+=lineHeight*.35}addPdfOverlays(doc);doc.save(filename());setStatus('PDF downloaded successfully.')}catch(error){setStatus('Could not export this document.',true)}};
+  editor.addEventListener('input',()=>{setStatus('Editing locally');saveDraft()});$('docName').addEventListener('input',saveDraft);restoreDraft();applyPage();focus();
+</script>
+<script src="handoff.js"></script>
+</body>
+</html>

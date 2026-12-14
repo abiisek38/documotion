@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1" name="viewport"/>
+  <title>
+   Unicode Document Writer — DocuMotion
+  </title>
+  <link href="studio.css" rel="stylesheet"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;700&amp;display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
+  </script>
+  <style>
+   .document-app {
+    padding: 30px 0 70px
+}
+
+.document-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px
+}
+
+.doc-name {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    color: var(--text);
+    font: 600 20px 'Playfair Display', serif;
+    outline: 0
+}
+
+.doc-name:focus {
+    border-bottom: 1px solid var(--gold)
+}
+
+.editor-shell {
+    background: #11121b;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    padding: 14px
+}
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 4px 5px 16px;
+    border-bottom: 1px solid var(--line)
+}
+
+.tool-btn {
+    background: #272836;
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 7px;
+    min-width: 36px;
+    padding: 8px 10px;
+    font: 700 14px 'DM Sans';
+    cursor: pointer
+}
+
+.tool-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold)
+}
+
+.paper-wrap {
+    padding: 32px;
+    overflow: auto;
+    background: radial-gradient(circle at center, #20212d, #0b0c12)
+}
+
+.paper {
+    width: min(100%, 794px);
+    min-height: 1040px;
+    margin: auto;
+    background: #fff;
+    color: #17141a;
+    box-shadow: 0 18px 45px #0008;
+    padding: 78px 76px;
+    font: 17px/1.7 Georgia, serif;
+    outline: 0;
+    white-space: pre-wrap
+}
+
+.paper:empty:before {
+    content: attr(data-placeholder);
+    color: #98939a
+}
+
+.save-note {
+    font-size: 12px;
+    color: var(--mint);
+    min-height: 18px;
+    margin-left: auto
+}
+
+@media(max-width:650px) {
+    .document-app {
+        padding-top: 16px
+    }
+
+    .document-bar {
+        flex-wrap: wrap
+    }
+
+    .save-note {
+        margin-left: 0;
+        width: 100%
+    }
+
+    .paper-wrap {
+        padding: 10px
+    }
+
+    .paper {
+        min-height: 720px;
+        padding: 42px 30px
+    }
+}
+  </style>
+ <link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#080d1c">  <link rel="stylesheet" href="devpost-theme.css">
+</head>
+ <body>
+  <div class="shell">
+   <script src="site-chrome.js" data-nav></script>
+   <main class="document-app">
+    <div class="document-bar">
+     <input aria-label="Document name" class="doc-name" id="docName" value="Untitled document"/>
+     <button class="btn-alt tool-btn" id="newDoc" title="Start a new blank document">
+      New
+     </button>
+     <button class="btn" id="savePdf">
+      Save as PDF
+     </button>
+     <span class="save-note" id="saveNote">
+      Ready to type
+     </span>
+    </div>
+    <section class="editor-shell">
+     <div aria-label="Text tools" class="toolbar">
+      <button class="tool-btn" data-command="bold" title="Bold">
+       <b>
+        B
+       </b>
+      </button>
+      <button class="tool-btn" data-command="italic" title="Italic">
+       <i>
+        I
+       </i>
+      </button>
+      <button class="tool-btn" id="increaseText" title="Larger text">
+       A+
+      </button>
+      <button class="tool-btn" id="decreaseText" title="Smaller text">
+       A−
+      </button>
+      <button class="tool-btn" id="removeText" title="Delete selected text">
+       Remove selected
+      </button>
+      <span style="color:var(--muted);font-size:12px;margin-left:6px">
+       Select text to format or delete it.
+      </span>
+     </div>
+     <div class="paper-wrap">
+      <article class="paper" contenteditable="true" data-placeholder="Start typing your document here…" id="editor" spellcheck="true">
+      </article>
+     </div>
+    </section>
+   </main>
+  </div>
+  <script>
+   const $ = id => document.getElementById(id),
+    editor = $('editor'),
+    note = $('saveNote');
+let fontSize = 17;
+
+// Wraps a single paragraph's text to fit maxWidth, using the canvas context's
+// current font for measurement. Falls back to character-level breaking for
+// single "words" (e.g. long unbroken strings) that are wider than the line.
+function wrapParagraph(ctx, paragraph, maxWidth) {
+    if (!paragraph) return [''];
+    const words = paragraph.split(' ');
+    const lines = [];
+    let current = '';
+    const pushCurrent = () => {
+        if (current) { lines.push(current); current = ''; }
+    };
+    for (const word of words) {
+        const candidate = current ? current + ' ' + word : word;
+        if (ctx.measureText(candidate).width <= maxWidth) {
+            current = candidate;
+            continue;
+        }
+        pushCurrent();
+        if (ctx.measureText(word).width <= maxWidth) {
+            current = word;
+            continue;
+        }
+        let piece = '';
+        for (const ch of word) {
+            const test = piece + ch;
+            if (ctx.measureText(test).width > maxWidth && piece) {
+                lines.push(piece);
+                piece = ch;
+            } else {
+                piece = test;
+            }
+        }
+        current = piece;
+    }
+    pushCurrent();
+    return lines.length ? lines : [''];
+}
+
+function focusEditor() {
+    editor.focus()
+}
+document.querySelectorAll('[data-command]').forEach(button => button.addEventListener('click', () => {
+    focusEditor();
+    document.execCommand(button.dataset.command, false, null)
+}));
+$('removeText').addEventListener('click', () => {
+    focusEditor();
+    document.execCommand('delete')
+});
+$('increaseText').addEventListener('click', () => {
+    fontSize = Math.min(fontSize + 1, 28);
+    editor.style.fontSize = fontSize + 'px';
+    focusEditor()
+});
+$('decreaseText').addEventListener('click', () => {
+    fontSize = Math.max(fontSize - 1, 12);
+    editor.style.fontSize = fontSize + 'px';
+    focusEditor()
+});
+$('newDoc').addEventListener('click', () => {
+    if (editor.innerText.trim() && !confirm('Start a new blank document? Your current text will be cleared.')) return;
+    editor.innerHTML = '';
+    $('docName').value = 'Untitled document';
+    note.textContent = 'New blank document ready';
+    focusEditor()
+});
+
+function safeName(name) {
+    return (name.trim() || 'untitled-document').replace(/[^a-z0-9-_]+/gi, '-').replace(/^-|-$/g, '')
+}
+$('savePdf').addEventListener('click', async () => {
+    const text = editor.innerText.replace(/\r\n/g, '\n').trim();
+    if (!text) {
+        note.textContent = 'Type something before saving';
+        note.style.color = '#e49685';
+        focusEditor();
+        return
+    }
+    if (!window.jspdf) {
+        note.textContent = 'PDF library unavailable — check your connection';
+        note.style.color = '#e49685';
+        return
+    }
+
+    note.textContent = 'Preparing PDF…';
+    note.style.color = 'var(--mint)';
+
+    // Make sure the Devanagari webfont is actually downloaded and ready
+    // before we draw with it — otherwise the canvas silently falls back
+    // to a font with no Devanagari glyphs on the first render.
+    try {
+        await document.fonts.load('400 30px "Noto Sans Devanagari"');
+        await document.fonts.ready;
+    } catch (fontError) {
+        console.warn('Devanagari webfont preload failed, continuing anyway:', fontError);
+    }
+
+    try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+
+        // Render each page as a crisp raster image instead of asking jsPDF
+        // to lay out the glyphs itself. jsPDF's text engine doesn't reorder
+        // matras or form conjuncts for Devanagari, so text drawn straight
+        // via doc.text() comes out visually scrambled even with a correct
+        // font embedded. The browser's own canvas text renderer performs
+        // that shaping correctly, so we use it as the source of truth and
+        // place the result on the PDF page as an image.
+        const pageWpx = 1240, pageHpx = 1754; // A4 at ~150dpi
+        const marginPx = 130;
+        const contentWpx = pageWpx - marginPx * 2;
+        const fontSizePx = 30;
+        const lineHeightPx = 46;
+        // Georgia covers Latin text; Devanagari glyphs fall through to the
+        // webfont automatically when a character isn't in Georgia's charset.
+        const fontStack = `${fontSizePx}px "Noto Sans Devanagari", Georgia, serif`;
+
+        const measureCanvas = document.createElement('canvas');
+        const mctx = measureCanvas.getContext('2d');
+        mctx.font = fontStack;
+
+        const allLines = [];
+        text.split('\n').forEach(paragraph => {
+            wrapParagraph(mctx, paragraph, contentWpx).forEach(line => allLines.push(line));
+        });
+
+        const linesPerPage = Math.max(1, Math.floor((pageHpx - marginPx * 2) / lineHeightPx));
+
+        for (let i = 0; i < allLines.length; i += linesPerPage) {
+            const pageLines = allLines.slice(i, i + linesPerPage);
+            const canvas = document.createElement('canvas');
+            canvas.width = pageWpx;
+            canvas.height = pageHpx;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, pageWpx, pageHpx);
+            ctx.fillStyle = '#17141a';
+            ctx.font = fontStack;
+            ctx.textBaseline = 'alphabetic';
+
+            let y = marginPx + fontSizePx;
+            pageLines.forEach(line => {
+                ctx.fillText(line, marginPx, y);
+                y += lineHeightPx;
+            });
+
+            const imgData = canvas.toDataURL('image/jpeg', 0.95);
+            if (i > 0) doc.addPage();
+            doc.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+        }
+
+        doc.save(safeName($('docName').value) + '.pdf');
+        note.textContent = 'Saved as PDF';
+        note.style.color = 'var(--mint)';
+    } catch (error) {
+        console.error('PDF save failed:', error);
+        note.textContent = 'Could not save PDF';
+        note.style.color = '#e49685';
+    }
+});
+editor.addEventListener('input', () => {
+    note.textContent = 'Editing locally';
+    note.style.color = 'var(--mint)'
+});
+focusEditor();
+  </script>
+ <script src="handoff.js"></script>
+</body>
+</html>

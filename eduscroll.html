@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>
+   PDF to Video — DocuMotion
+  </title>
+   
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js">
+  </script>
+  <style>
+   @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+
+:root {
+    --bg: #090a10;
+    --panel: #12131d;
+    --card: rgba(24, 25, 37, .88);
+    --ridge: #2b2d3c;
+    --red: #d38b50;
+    --gold: #e8c688;
+    --teal: #8fcdb9;
+    --blue: #aebcff;
+    --dim: #8e91a2;
+    --soft: #d2d0dc;
+    --white: #fbf9ff;
+    --r: 16px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0
+}
+
+body {
+    font-family: 'DM Sans', sans-serif;
+    background: radial-gradient(800px 520px at 15% -10%, #29233a 0%, transparent 68%), radial-gradient(700px 500px at 100% 8%, #292019 0%, transparent 65%), var(--bg);
+    color: var(--white);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* NAV */
+nav {
+    width: 100%;
+    padding: 18px max(28px, calc((100vw - 1180px)/2));
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(9, 10, 16, .78);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+    position: sticky;
+    top: 0;
+    z-index: 300;
+}
+
+.logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -.8px;
+}
+
+.logo b {
+    color: var(--gold);
+    font-weight: 600;
+}
+
+.badge {
+    font-size: .61rem;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    background: rgba(232, 198, 136, .1);
+    color: var(--gold);
+    border: 1px solid rgba(232, 198, 136, .25);
+    border-radius: 20px;
+    padding: 4px 10px;
+}
+
+.nav-right {
+    margin-left: auto;
+    font-size: .75rem;
+    color: var(--dim);
+}
+
+/* LAYOUT */
+main {
+    width: 100%;
+    max-width: 1120px;
+    padding: 38px 24px 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.hero {
+    text-align: left;
+    padding: 22px 0 14px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 20px;
+    flex-direction: column;
+}
+.hero > div:first-child {
+    flex: 1;
+    min-width: 0;
+}
+
+.eyebrow {
+    color: var(--gold);
+    font-size: .66rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 9px
+}
+
+.hero {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 22px 0 14px;
+}
+
+.hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.6rem, 3.2vw, 2.7rem);
+    line-height: 1.08;
+    letter-spacing: -1.5px;
+    max-width: none;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.hero p {
+    color: var(--dim);
+    max-width: 520px;
+    line-height: 1.6;
+    margin-top: 12px;
+}
+
+.autosave {
+    flex-shrink: 0;
+    font-size: .72rem;
+    color: var(--teal);
+    white-space: nowrap;
+    padding-bottom: 4px;
+}
+/* STEP LABEL */
+.step-lbl {
+    font-size: .67rem;
+    font-weight: 700;
+    letter-spacing: 2.2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-top: 10px;
+}
+
+/* UPLOAD */
+.upload-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.upcard {
+    background: linear-gradient(145deg, rgba(38, 38, 55, .9), rgba(20, 21, 31, .9));
+    border: 1px dashed rgba(232, 198, 136, .28);
+    border-radius: var(--r);
+    padding: 30px 16px 22px;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+    transition: .2s;
+}
+
+.upcard:hover {
+    border-color: var(--gold);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, .24);
+    transform: translateY(-2px);
+}
+
+.upcard.done {
+    border-color: var(--teal);
+    box-shadow: 0 0 20px rgba(143, 205, 185, .12);
+}
+
+.upcard input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+}
+
+.upcard .ico {
+    font-size: 2.4rem;
+    display: block;
+    margin-bottom: 10px;
+}
+
+.upcard .ttl {
+    font-family: 'Syne', sans-serif;
+    font-size: .95rem;
+    font-weight: 700;
+}
+
+.upcard .sub {
+    font-size: .74rem;
+    color: var(--dim);
+    margin-top: 4px;
+}
+
+.upcard .fname {
+    font-size: .73rem;
+    color: var(--teal);
+    margin-top: 9px;
+    font-weight: 600;
+    min-height: 15px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0 6px;
+}
+
+/* SETTINGS */
+.settings {
+    background: linear-gradient(135deg, rgba(31, 32, 46, .96), rgba(19, 20, 30, .96));
+    border-radius: var(--r);
+    border: 1px solid rgba(255, 255, 255, .09);
+    padding: 22px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px 22px;
+}
+
+.fld {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fld label {
+    font-size: .67rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--dim);
+}
+
+.fld select,
+.fld input[type=text] {
+    width: 100%;
+    background: var(--ridge);
+    border: 1px solid rgba(255, 255, 255, .09);
+    border-radius: 8px;
+    color: var(--white);
+    font: 600 .82rem 'DM Sans';
+    padding: 10px;
+    outline: none
+}
+
+.fld select:focus,
+.fld input[type=text]:focus {
+    border-color: var(--gold)
+}
+
+.dur-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dur-row input[type=number] {
+    flex: 1;
+    background: var(--ridge);
+    border: 1px solid rgba(255, 255, 255, .07);
+    border-radius: 8px;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: .88rem;
+    padding: 9px 10px;
+    outline: none;
+    -moz-appearance: textfield;
+    width: 100%;
+}
+
+.dur-row input[type=number]::-webkit-outer-spin-button,
+.dur-row input[type=number]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+}
+
+.dur-row input[type=number]:focus {
+    border-color: var(--blue);
+}
+
+.dur-u {
+    font-size: .78rem;
+    color: var(--dim);
+    white-space: nowrap;
+}
+
+.studio-grid {
+    display: grid;
+    grid-template-columns: 1.1fr .9fr;
+    gap: 18px
+}
+
+.studio-card {
+    background: rgba(21, 22, 33, .82);
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: var(--r);
+    padding: 21px
+}
+
+.card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.13rem;
+    margin-bottom: 4px
+}
+
+.card-sub {
+    font-size: .74rem;
+    color: var(--dim);
+    line-height: 1.5;
+    margin-bottom: 16px
+}
+
+.compact-upload {
+    border: 1px dashed rgba(232, 198, 136, .32);
+    border-radius: 10px;
+    padding: 12px;
+    position: relative;
+    color: var(--soft);
+    font-size: .78rem;
+    min-height: 42px
+}
+
+.compact-upload input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%
+}
+
+.voice-actions {
+    display: flex;
+    gap: 9px;
+    margin-top: 10px
+}
+
+.mini-btn {
+    background: rgba(232, 198, 136, .1);
+    border: 1px solid rgba(232, 198, 136, .26);
+    color: var(--gold);
+    padding: 8px 10px;
+    border-radius: 7px;
+    font: 700 .72rem 'DM Sans';
+    cursor: pointer
+}
+
+.mini-btn:hover {
+    background: rgba(232, 198, 136, .18)
+}
+
+textarea {
+    width: 100%;
+    min-height: 74px;
+    resize: vertical;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, .1);
+    background: #171824;
+    color: var(--soft);
+    padding: 10px;
+    font: 400 .78rem 'DM Sans';
+    outline: none
+}
+
+.toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-top: 1px solid rgba(255, 255, 255, .07);
+    font-size: .78rem;
+    color: var(--soft)
+}
+
+.toggle-row:first-of-type {
+    border-top: 0
+}
+
+.switch {
+    appearance: none;
+    width: 35px;
+    height: 20px;
+    border-radius: 12px;
+    background: #454654;
+    position: relative;
+    cursor: pointer
+}
+
+.switch:checked {
+    background: var(--teal)
+}
+
+.switch::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    top: 3px;
+    left: 3px;
+    transition: .2s
+}
+
+.switch:checked::after {
+    left: 18px
+}
+
+.file-note {
+    font-size: .7rem;
+    color: var(--teal);
+    margin-top: 7px;
+    min-height: 15px
+}
+
+.brand-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px
+}
+
+.chip-row {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap
+}
+
+.chip {
+    padding: 7px 10px;
+    border-radius: 99px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    font-size: .69rem;
+    color: var(--soft);
+    cursor: pointer
+}
+
+.chip.active {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: rgba(232, 198, 136, .08)
+}
+
+.vol-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+input[type=range] {
+    -webkit-appearance: none;
+    flex: 1;
+    height: 5px;
+    border-radius: 4px;
+    background: var(--ridge);
+    cursor: pointer;
+}
+
+input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--red);
+    box-shadow: 0 0 8px rgba(255, 77, 109, .5);
+}
+
+.vv {
+    font-size: .76rem;
+    color: var(--red);
+    font-weight: 700;
+    min-width: 32px;
+    text-align: right;
+}
+
+/* INFO STRIP */
+.info-strip {
+    background: rgba(22, 23, 34, .8);
+    border-radius: var(--r);
+    border: 1px solid rgba(255, 255, 255, .08);
+    padding: 14px 20px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.istat {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.istat .ilbl {
+    font-size: .66rem;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    font-weight: 700;
+}
+
+.istat .ival {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--gold);
+}
+
+.isep {
+    width: 1px;
+    height: 36px;
+    background: rgba(255, 255, 255, .06);
+}
+
+.inote {
+    font-size: .77rem;
+    color: var(--dim);
+    line-height: 1.55;
+    flex: 1;
+}
+
+/* BUTTONS */
+.btn-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.btn {
+    padding: 13px 22px;
+    border-radius: 9px;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+    font-size: .84rem;
+    cursor: pointer;
+    transition: .18s;
+    letter-spacing: .1px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #edcea0, #b56f43);
+    color: #21140e;
+    box-shadow: 0 7px 22px rgba(181, 111, 67, .25);
+    flex: 1;
+    justify-content: center;
+}
+
+.btn-primary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 9px 28px rgba(181, 111, 67, .42);
+}
+
+.btn-primary:disabled {
+    opacity: .32;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn-dl {
+    background: linear-gradient(135deg, var(--teal), #05a87d);
+    color: #0a1f17;
+    box-shadow: 0 4px 18px rgba(6, 214, 160, .3);
+    display: none;
+    flex: 1;
+    justify-content: center;
+}
+
+.btn-dl:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 26px rgba(6, 214, 160, .45);
+}
+
+.btn-dl.show {
+    display: inline-flex;
+}
+
+.btn-ghost {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, .1);
+    color: var(--soft);
+    display: none;
+    justify-content: center;
+}
+
+.btn-ghost:hover {
+    border-color: var(--dim);
+    color: var(--white);
+}
+
+.btn-ghost.show {
+    display: inline-flex;
+}
+
+/* STATUS */
+.sbar {
+    font-size: .81rem;
+    text-align: center;
+    padding: 4px;
+    min-height: 20px;
+    color: var(--dim);
+}
+
+.sbar.ok {
+    color: var(--teal);
+}
+
+.sbar.err {
+    color: var(--red);
+}
+
+.sbar.run {
+    color: var(--gold);
+}
+
+/* PROGRESS CARD */
+.prog-card {
+    background: var(--card);
+    border-radius: var(--r);
+    border: 1px solid rgba(255, 255, 255, .05);
+    padding: 16px 20px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.prog-card.show {
+    display: flex;
+}
+
+.prog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.prog-title {
+    font-family: 'Syne', sans-serif;
+    font-size: .82rem;
+    font-weight: 700;
+}
+
+.prog-time {
+    font-family: 'Syne', sans-serif;
+    font-size: .82rem;
+    color: var(--gold);
+    font-weight: 700;
+    letter-spacing: .5px;
+}
+
+.prog-track {
+    height: 8px;
+    background: var(--ridge);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.prog-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--red), var(--gold));
+    width: 0%;
+    border-radius: 6px;
+    transition: width .15s linear;
+}
+
+.prog-sub {
+    font-size: .73rem;
+    color: var(--dim);
+}
+
+/* rec dot */
+.rec-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--red);
+    display: inline-block;
+    animation: blink 1s ease-in-out infinite;
+}
+
+@keyframes blink {
+
+    0%,
+    100% {
+        opacity: 1
+    }
+
+    50% {
+        opacity: .2
+    }
+}
+
+/* OFFSCREEN CANVAS AREA */
+#render-stage {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+    width: 1280px;
+}
+
+#render-stage canvas {
+    display: block;
+}
+
+/* PREVIEW */
+.preview-wrap {
+    display: none;
+    border-radius: var(--r);
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .06);
+}
+
+.preview-wrap.show {
+    display: block;
+}
+
+.preview-head {
+    background: var(--panel);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, .05);
+}
+
+.preview-head span {
+    font-family: 'Syne', sans-serif;
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.preview-head .pinfo {
+    margin-left: auto;
+    font-size: .72rem;
+    color: var(--dim);
+}
+
+#preview-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 55vh;
+    object-fit: contain;
+    background: #000;
+}
+
+/* MUSIC EQ */
+.eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 14px;
+    vertical-align: middle;
+}
+
+.eq span {
+    width: 3px;
+    background: var(--teal);
+    border-radius: 2px;
+}
+
+.eq span:nth-child(1) {
+    animation: eq1 .6s ease-in-out infinite alternate;
+}
+
+.eq span:nth-child(2) {
+    animation: eq1 .6s .1s ease-in-out infinite alternate;
+}
+
+.eq span:nth-child(3) {
+    animation: eq1 .6s .2s ease-in-out infinite alternate;
+}
+
+.eq span:nth-child(4) {
+    animation: eq1 .6s .3s ease-in-out infinite alternate;
+}
+
+@keyframes eq1 {
+    0% {
+        height: 3px
+    }
+
+    100% {
+        height: 13px
+    }
+}
+
+.eq.stopped span {
+    animation: none !important;
+    height: 3px;
+}
+
+@media(max-width:580px) {
+
+    .upload-grid,
+    .settings {
+        grid-template-columns: 1fr;
+    }
+
+    .hero {
+        display: block
+    }
+
+    .autosave {
+        margin-top: 14px
+    }
+
+    .btn-row {
+        flex-direction: column;
+    }
+
+    main {
+        padding: 18px 12px 60px;
+    }
+}
+  </style>
+ <link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#080d1c">  <link rel="stylesheet" href="devpost-theme.css">
+</head>
+ <body>
+  <nav><a class="logo" href="index.html" style="text-decoration:none;color:inherit">Docu<b>Creator</b></a><span class="badge">PDF to video</span><div class="nav-right"><a href="index.html" style="padding:8px 14px;border:1px solid rgba(232,198,136,.34);border-radius:10px;color:var(--gold);font-weight:700">All tools</a></div></nav>
+  <main>
+   <section class="hero">
+    <div>
+     <div class="eyebrow">
+      Video essays, reimagined
+     </div>
+     <h1>
+      Give every lesson the cinema treatment.
+     </h1>
+     <p>
+      Turn PDFs into polished, branded videos designed for YouTube, Shorts,
+      and your growing audience.
+     </p>
+    </div>
+    <div class="autosave">
+     ● Project settings saved locally
+    </div>
+   </section>
+   <!-- STEP 1 -->
+   <div class="step-lbl">
+    Step 1 — Upload your files
+   </div>
+   <div class="upload-grid">
+    <div class="upcard" id="pdfZone">
+     <input accept=".pdf" id="pdfInput" type="file"/>
+     <span class="ico">
+      📄
+     </span>
+     <div class="ttl">
+      PDF Document
+     </div>
+     <div class="sub">
+      Your educational content
+     </div>
+     <div class="fname" id="pdfName">
+      Click or drag PDF here
+     </div>
+    </div>
+    <div class="upcard" id="musicZone">
+     <input accept="audio/*" id="musicInput" type="file"/>
+     <span class="ico">
+      🎵
+     </span>
+     <div class="ttl">
+      Background Music (optional)
+     </div>
+     <div class="sub">
+      MP3 · WAV · OGG · M4A
+     </div>
+     <div class="fname" id="musicName">
+      Click or drag music here
+     </div>
+    </div>
+   </div>
+   <!-- STEP 2 -->
+   <div class="step-lbl">
+    02 — Master settings
+   </div>
+   <div class="settings">
+    <div class="fld">
+     <label>
+      🎬 Video Duration
+     </label>
+     <div class="dur-row">
+      <input id="durMin" max="180" min="0" placeholder="min" type="number" value="5"/>
+      <span class="dur-u">
+       min
+      </span>
+      <input id="durSec" max="59" min="0" placeholder="sec" type="number" value="0"/>
+      <span class="dur-u">
+       sec
+      </span>
+     </div>
+    </div>
+    <div class="fld">
+     <label>
+      🔈 Music Volume
+      <span class="vv" id="volDisp">
+       80%
+      </span>
+     </label>
+     <div class="vol-row">
+      <input id="volRange" max="100" min="0" type="range" value="80"/>
+     </div>
+    </div>
+    <div class="fld">
+     <label>
+      Canvas & platform
+     </label>
+     <select id="aspectRatio">
+      <option value="16:9">
+       16:9 — YouTube landscape
+      </option>
+      <option value="9:16">
+       9:16 — Shorts / Reels
+      </option>
+      <option value="1:1">
+       1:1 — Square post
+      </option>
+     </select>
+    </div>
+    <div class="fld">
+     <label>
+      Resolution
+     </label>
+     <select id="resolution">
+      <option value="720">
+       720p — Fast preview
+      </option>
+      <option selected="" value="1080">
+       1080p — Creator standard
+      </option>
+      <option value="2160">
+       4K — Maximum detail
+      </option>
+     </select>
+    </div>
+    <div class="fld">
+     <label>
+      Frame rate
+     </label>
+     <select id="frameRate">
+      <option value="24">
+       24 fps — Cinematic
+      </option>
+      <option selected="" value="30">
+       30 fps — Smooth
+      </option>
+      <option value="60">
+       60 fps — Ultra smooth
+      </option>
+     </select>
+    </div>
+    <div class="fld">
+     <label>
+      Export format
+     </label>
+     <select id="exportFormat">
+      <option value="webm">
+       WebM — Browser native
+      </option>
+      <option value="mp4">
+       MP4 — compatibility target
+      </option>
+     </select>
+    </div>
+    <div class="fld">
+     <label>
+      Quality
+      <span class="vv" id="qualityDisp">
+       High
+      </span>
+     </label>
+     <div class="vol-row">
+      <input id="qualityRange" max="3" min="1" type="range" value="2"/>
+     </div>
+    </div>
+   </div>
+   <div class="step-lbl">
+    03 — Brand your story
+   </div>
+   <article class="studio-card">
+     <h2 class="card-title">
+      Signature styling
+     </h2>
+     <p class="card-sub">
+      Build a recognisable format your viewers can spot in one second.
+     </p>
+     <div class="brand-fields">
+      <input id="channelName" placeholder="Channel name" type="text"/>
+      <input aria-label="Brand accent colour" id="brandColor" type="text" value="#e8c688"/>
+     </div>
+     <div class="compact-upload" style="margin-top:10px">
+      Upload logo watermark
+      <input accept="image/*" id="logoFile" type="file"/>
+     </div>
+     <div class="file-note" id="logoName">
+     </div>
+     <div class="toggle-row">
+      Show lower-third channel name
+      <input checked="" class="switch" id="lowerThird" type="checkbox"/>
+     </div>
+     <div class="toggle-row">
+      Add a cinematic intro card
+      <input class="switch" id="introCard" type="checkbox"/>
+     </div>
+   </article>
+
+   <!-- INFO STRIP -->
+   <div class="info-strip">
+    <div class="istat">
+     <span class="ilbl">
+      Duration
+     </span>
+     <span class="ival" id="durDisp">
+      5:00
+     </span>
+    </div>
+    <div class="isep">
+    </div>
+    <div class="istat">
+     <span class="ilbl">
+      Resolution
+     </span>
+     <span class="ival" id="resDisp" style="font-size:1rem;padding-top:4px;">
+      1080p
+     </span>
+    </div>
+    <div class="isep">
+    </div>
+    <div class="istat">
+     <span class="ilbl">
+      Format
+     </span>
+     <span class="ival" id="formatDisp" style="font-size:1rem;padding-top:4px;">
+      WebM
+     </span>
+    </div>
+    <div class="isep">
+    </div>
+    <div class="inote">
+     WebM plays on
+     <strong style="color:var(--soft)">
+      YouTube, VLC, Chrome & Firefox
+     </strong>
+     — you can upload it directly to YouTube without any conversion needed.
+    </div>
+   </div>
+   <!-- STEP 3 -->
+   <div class="step-lbl">
+    04 — Render & release
+   </div>
+   <div class="btn-row">
+    <button class="btn btn-primary" disabled="" id="makeBtn">
+     ⚙️ Generate Video
+    </button>
+    <button class="btn btn-dl" id="dlBtn">
+     ⬇️ Download Video
+    </button>
+    <button class="btn btn-ghost" id="resetBtn">
+     ↺ Start Over
+    </button>
+    <div class="sbar" id="sbar">
+    Upload a PDF to begin. Music is optional.
+    </div>
+   <!-- PROGRESS -->
+   <div class="prog-card" id="progCard">
+    <div class="prog-header">
+     <div class="prog-title">
+      <span class="rec-dot">
+      </span>
+      Generating video…
+     </div>
+     <div class="prog-time" id="progTime">
+      0:00 / 0:00
+     </div>
+    </div>
+    <div class="prog-track">
+     <div class="prog-fill" id="progFill">
+     </div>
+    </div>
+    <div class="prog-sub" id="progSub">
+     Rendering PDF pages…
+    </div>
+   </div>
+   <!-- PREVIEW -->
+   <div class="preview-wrap" id="previewWrap">
+    <div class="preview-head">
+     <span>
+      🎞️ Live Preview
+      <div class="eq" id="eqAnim">
+       <span>
+       </span>
+       <span>
+       </span>
+       <span>
+       </span>
+       <span>
+       </span>
+      </div>
+     </span>
+     <span class="pinfo" id="previewInfo">
+      Page — / —
+     </span>
+    </div>
+    <canvas id="preview-canvas">
+    </canvas>
+   </div>
+  </main>
+  <!-- offscreen render stage -->
+  <div id="render-stage">
+  </div>
+  <audio id="bgAudio" loop="">
+  </audio>
+  <script>
+   pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ── DOM refs ──
+const $ = id => document.getElementById(id);
+const pdfInput = $('pdfInput'),
+    musicInput = $('musicInput');
+const pdfName = $('pdfName'),
+    musicName = $('musicName');
+const makeBtn = $('makeBtn'),
+    dlBtn = $('dlBtn'),
+    resetBtn = $('resetBtn');
+const sbar = $('sbar');
+const progCard = $('progCard'),
+    progFill = $('progFill'),
+    progTime = $('progTime'),
+    progSub = $('progSub');
+const previewWrap = $('previewWrap'),
+    previewCanvas = $('preview-canvas'),
+    previewInfo = $('previewInfo');
+const durMin = $('durMin'),
+    durSec = $('durSec'),
+    durDisp = $('durDisp');
+const volRange = $('volRange'),
+    volDisp = $('volDisp');
+const bgAudio = $('bgAudio'),
+    eqAnim = $('eqAnim');
+const renderStage = $('render-stage');
+const aspectRatio = $('aspectRatio'),
+    resolution = $('resolution'),
+    frameRate = $('frameRate'),
+    qualityRange = $('qualityRange'),
+    qualityDisp = $('qualityDisp');
+const voiceFile = $('voiceFile'),
+    webcamFile = $('webcamFile'),
+    voiceName = $('voiceName'),
+    webcamName = $('webcamName');
+
+function safeAddListener(node, type, handler) {
+    if (node && typeof node.addEventListener === 'function') {
+        node.addEventListener(type, handler);
+    }
+}
+
+// ── Video settings ──
+let pdfFile = null,
+    musicFile = null,
+    narrationFile = null,
+    logoImage = null;
+let pdfPages = [],
+    videoBlob = null;
+
+function outputSize() {
+    const h = +resolution.value;
+    const [a, b] = aspectRatio.value.split(':').map(Number);
+    return {
+        w: Math.round(h * a / b),
+        h
+    };
+}
+
+function qualityBits() {
+    return [1800000, 5000000, 12000000][+qualityRange.value - 1];
+}
+
+function updateQuality() {
+    qualityDisp.textContent = ['Draft', 'High', 'Master'][+qualityRange.value - 1];
+}
+qualityRange.addEventListener('input', updateQuality);
+['aspectRatio', 'resolution', 'frameRate', 'exportFormat', 'channelName', 'brandColor'].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener('change', () => localStorage.setItem('docucreator-studio', JSON.stringify({
+        aspect: aspectRatio.value,
+        res: resolution.value,
+        fps: frameRate.value,
+        format: $('exportFormat').value,
+        channel: $('channelName').value,
+        colour: $('brandColor').value
+    })));
+});
+function updateExportSummary() {
+    $('resDisp').textContent = resolution.value === '2160' ? '4K' : resolution.value + 'p';
+    $('formatDisp').textContent = $('exportFormat').value.toUpperCase();
+}
+resolution.addEventListener('change', updateExportSummary);
+$('exportFormat').addEventListener('change', updateExportSummary);
+try {
+    const saved = JSON.parse(localStorage.getItem('docucreator-studio') || '{}');
+    if (saved.aspect) aspectRatio.value = saved.aspect;
+    if (saved.res) resolution.value = saved.res;
+    if (saved.fps) frameRate.value = saved.fps;
+    if (saved.format) $('exportFormat').value = saved.format;
+    if (saved.channel) $('channelName').value = saved.channel;
+    if (saved.colour) $('brandColor').value = saved.colour;
+} catch (e) {}
+safeAddListener(voiceFile, 'change', e => {
+    narrationFile = e.target.files[0];
+    if (voiceName) {
+        voiceName.textContent = narrationFile ? '✓ ' + narrationFile.name : '';
+    }
+});
+safeAddListener(webcamFile, 'change', e => {
+    if (webcamName) {
+        webcamName.textContent = e.target.files[0] ? '✓ ' + e.target.files[0].name : '';
+    }
+});
+const logoFile = $('logoFile');
+if (logoFile) {
+    logoFile.addEventListener('change', e => {
+        const f = e.target.files[0];
+        const logoLabel = $('logoName');
+        if (logoLabel) logoLabel.textContent = f ? '✓ ' + f.name : '';
+        if (f) {
+            logoImage = new Image();
+            logoImage.src = URL.createObjectURL(f);
+        }
+    });
+}
+document.querySelectorAll('#pipPosition .chip').forEach(c => c.addEventListener('click', () => {
+    document.querySelectorAll('#pipPosition .chip').forEach(x => x.classList.remove('active'));
+    c.classList.add('active');
+}));
+const previewVoice = $('previewVoice'),
+    voiceText = $('voiceText'),
+    voiceSpeed = $('voiceSpeed'),
+    voiceChoice = $('voiceChoice'),
+    extractText = $('extractText');
+
+if (previewVoice) {
+    previewVoice.addEventListener('click', () => {
+        if (!voiceText) {
+            setSt('Add a short narration script to preview the voice.', 'err');
+            return;
+        }
+        const t = voiceText.value.trim();
+        if (!t) {
+            setSt('Add a short narration script to preview the voice.', 'err');
+            return;
+        }
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(t.slice(0, 350));
+        u.rate = voiceSpeed ? +voiceSpeed.value : 1;
+        const voices = speechSynthesis.getVoices();
+        const needle = voiceChoice && voiceChoice.value ? voiceChoice.value.split(' — ')[0] : '';
+        u.voice = voices.find(v => v.name.includes(needle)) || voices.find(v => /en/i.test(v.lang));
+        speechSynthesis.speak(u);
+        setSt('Playing narration preview…', 'ok');
+    });
+}
+if (extractText) {
+    extractText.addEventListener('click', async () => {
+        if (!pdfFile) {
+            setSt('Upload a PDF before extracting its text.', 'err');
+            return;
+        }
+        try {
+            const doc = await pdfjsLib.getDocument({
+                data: await pdfFile.arrayBuffer()
+            }).promise;
+            let text = '';
+            for (let i = 1; i <= doc.numPages && i <= 5; i++) {
+                const c = await (await doc.getPage(i)).getTextContent();
+                text += c.items.map(x => x.str).join(' ') + '\n\n';
+            }
+            if (voiceText) {
+                voiceText.value = text.trim().slice(0, 5000);
+            }
+            setSt('Extracted text from the first pages — edit it into your script.', 'ok');
+        } catch (e) {
+            setSt('Could not extract text from this PDF.', 'err');
+        }
+    });
+}
+
+// ── Helpers ──
+function fmtTime(ms) {
+    const s = Math.floor(ms / 1000),
+        m = Math.floor(s / 60),
+        ss = s % 60;
+    return m + ':' + (ss < 10 ? '0' : '') + ss;
+}
+
+function getTotalMs() {
+    return ((parseInt(durMin.value) || 0) * 60 + (parseInt(durSec.value) || 0)) * 1000;
+}
+
+function updateDurDisp() {
+    durDisp.textContent = fmtTime(getTotalMs());
+}
+durMin.addEventListener('input', updateDurDisp);
+durSec.addEventListener('change', () => {
+    let v = parseInt(durSec.value) || 0;
+    if (v > 59) {
+        durMin.value = (parseInt(durMin.value) || 0) + Math.floor(v / 60);
+        v = v % 60;
+    }
+    durSec.value = Math.max(0, v);
+    updateDurDisp();
+});
+durSec.addEventListener('input', updateDurDisp);
+
+volRange.addEventListener('input', () => {
+    volDisp.textContent = volRange.value + '%';
+    bgAudio.volume = volRange.value / 100;
+});
+
+function setSt(msg, cls = '') {
+    sbar.textContent = msg;
+    sbar.className = 'sbar ' + cls;
+}
+
+function setEq(on) {
+    eqAnim.classList.toggle('stopped', !on);
+}
+
+// ── Drag & drop ──
+function makeDrop(zoneId, inp) {
+    const z = $(zoneId);
+    z.addEventListener('dragover', e => {
+        e.preventDefault();
+        z.style.borderColor = 'rgba(255,77,109,.6)';
+    });
+    z.addEventListener('dragleave', () => z.style.borderColor = '');
+    z.addEventListener('drop', e => {
+        e.preventDefault();
+        z.style.borderColor = '';
+        const f = e.dataTransfer.files[0];
+        if (f) {
+            const dt = new DataTransfer();
+            dt.items.add(f);
+            inp.files = dt.files;
+            inp.dispatchEvent(new Event('change'));
+        }
+    });
+}
+makeDrop('pdfZone', pdfInput);
+makeDrop('musicZone', musicInput);
+
+// ── File inputs ──
+pdfInput.addEventListener('change', e => {
+    pdfFile = e.target.files[0];
+    if (!pdfFile) return;
+    pdfName.textContent = '✓ ' + pdfFile.name;
+    $('pdfZone').classList.add('done');
+    tryEnable();
+});
+musicInput.addEventListener('change', e => {
+    musicFile = e.target.files[0];
+    if (!musicFile) return;
+    musicName.textContent = '✓ ' + musicFile.name;
+    $('musicZone').classList.add('done');
+    bgAudio.src = URL.createObjectURL(musicFile);
+    bgAudio.volume = volRange.value / 100;
+    tryEnable();
+});
+
+function tryEnable() {
+    if (pdfFile) {
+        makeBtn.disabled = false;
+        setSt('Ready! Set your duration and click ⚙️ Generate Video.', 'ok');
+    }
+}
+
+// ── STEP 1: Pre-render all PDF pages to canvases ──
+async function prerenderPages() {
+    renderStage.innerHTML = '';
+    pdfPages = [];
+    progSub.textContent = 'Reading PDF…';
+    const buf = await pdfFile.arrayBuffer();
+    const doc = await pdfjsLib.getDocument({
+        data: buf
+    }).promise;
+    const n = doc.numPages;
+    for (let i = 1; i <= n; i++) {
+        const page = await doc.getPage(i);
+        // render at scale that fills 720p width
+        const vp0 = page.getViewport({
+            scale: 1
+        });
+        const {
+            w
+        } = outputSize();
+        const scale = w / vp0.width;
+        const vp = page.getViewport({
+            scale
+        });
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = Math.round(vp.height);
+        renderStage.appendChild(c);
+        await page.render({
+            canvasContext: c.getContext('2d'),
+            viewport: vp
+        }).promise;
+        pdfPages.push(c);
+        progSub.textContent = `Rendering page ${i} of ${n}…`;
+        progFill.style.width = ((i / n) * 30) + '%'; // first 30% = rendering
+    }
+}
+
+// ── STEP 2: Compose + record ──
+async function composeAndRecord() {
+    const totalMs = getTotalMs();
+    if (!totalMs) {
+        setSt('⚠️ Please set a video duration.', 'err');
+        return;
+    }
+
+    // Output canvas adapts to the selected delivery platform
+    const {
+        w: VW,
+        h: VH
+    } = outputSize();
+    const FPS = +frameRate.value;
+    const out = document.createElement('canvas');
+    out.width = VW;
+    out.height = VH;
+    const ctx = out.getContext('2d');
+
+    // Calculate total pixel height of all pages
+    let totalPxH = pdfPages.reduce((a, c) => a + c.height, 0);
+    const scrollRange = Math.max(0, totalPxH - VH); // how many px to scroll
+
+    // Show live preview
+    previewCanvas.width = VW;
+    previewCanvas.height = VH;
+    previewWrap.classList.add('show');
+    const prevCtx = previewCanvas.getContext('2d');
+    let pipVideo, pipUrl;
+    const pipEnabled = $('pipEnabled');
+    if (pipEnabled && pipEnabled.checked && webcamFile && webcamFile.files[0]) {
+        pipVideo = document.createElement('video');
+        pipUrl = URL.createObjectURL(webcamFile.files[0]);
+        pipVideo.src = pipUrl;
+        pipVideo.muted = true;
+        pipVideo.playsInline = true;
+        await new Promise((resolve, reject) => {
+            pipVideo.onloadeddata = resolve;
+            pipVideo.onerror = reject;
+        });
+        await pipVideo.play().catch(() => {});
+    }
+
+    // Setup MediaRecorder from canvas stream
+    const stream = out.captureStream(FPS);
+
+    // Mix in audio via Web Audio API
+   let audioCtx, sourceNode, voiceSource, destNode;
+if (musicFile || narrationFile) {
+    try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        destNode = audioCtx.createMediaStreamDestination();
+
+        if (musicFile) {
+            const audioBuf = await audioCtx.decodeAudioData(await musicFile.arrayBuffer());
+            sourceNode = audioCtx.createBufferSource();
+            sourceNode.buffer = audioBuf;
+            sourceNode.loop = true;
+            const gainNode = audioCtx.createGain();
+            const duckMusic = $('duckMusic');
+            gainNode.gain.value = volRange.value / 100 * (narrationFile && duckMusic && duckMusic.checked ? .45 : 1);
+            sourceNode.connect(gainNode);
+            gainNode.connect(destNode);
+            gainNode.connect(audioCtx.destination);
+            sourceNode.start(0);
+        }
+
+        if (narrationFile) {
+            const voiceBuf = await audioCtx.decodeAudioData(await narrationFile.arrayBuffer());
+            voiceSource = audioCtx.createBufferSource();
+            voiceSource.buffer = voiceBuf;
+            const voiceGain = audioCtx.createGain();
+            voiceGain.gain.value = 1;
+            voiceSource.connect(voiceGain);
+            voiceGain.connect(destNode);
+            voiceGain.connect(audioCtx.destination);
+            voiceSource.start(0);
+        }
+
+        destNode.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+    } catch (e) {
+        console.warn('Audio mix failed, video will be silent:', e);
+    }
+}
+
+    // Pick best supported codec
+    const webmTypes = [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm;codecs=vp9',
+        'video/webm;codecs=vp8',
+        'video/webm'
+    ];
+    const mp4Types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4'];
+    const mime = ($('exportFormat').value === 'mp4' ? [...mp4Types, ...webmTypes] : webmTypes).find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+    $('formatDisp').textContent = mime.includes('mp4') ? 'MP4' : 'WebM';
+    const recorder = new MediaRecorder(stream, {
+        mimeType: mime,
+        videoBitsPerSecond: qualityBits()
+    });
+    const chunks = [];
+    recorder.ondataavailable = e => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+
+    recorder.start(100); // collect chunks every 100ms
+    progSub.textContent = 'Recording video…';
+    setEq(true);
+
+    // Animate frames
+    const startTs = performance.now();
+    let lastPage = -1;
+
+    await new Promise(resolve => {
+        function frame(ts) {
+            const elapsed = ts - startTs;
+            if (elapsed >= totalMs) {
+                // draw last frame
+                drawFrame(totalMs, totalMs);
+                recorder.stop();
+                resolve();
+                return;
+            }
+
+            drawFrame(elapsed, totalMs);
+
+            // progress bar (30-100% range)
+            const pct = 30 + (elapsed / totalMs) * 70;
+            progFill.style.width = pct.toFixed(1) + '%';
+            progTime.textContent = fmtTime(elapsed) + ' / ' + fmtTime(totalMs);
+
+            // page counter
+            const scrollY = (elapsed / totalMs) * scrollRange;
+            let cumH = 0,
+                pg = 1;
+            for (let i = 0; i < pdfPages.length; i++) {
+                if (scrollY <= cumH + pdfPages[i].height) {
+                    pg = i + 1;
+                    break;
+                }
+                cumH += pdfPages[i].height;
+            }
+            if (pg !== lastPage) {
+                previewInfo.textContent = `Page ${pg} / ${pdfPages.length}`;
+                lastPage = pg;
+            }
+
+            requestAnimationFrame(frame);
+        }
+
+        function drawFrame(elapsed, total) {
+            const speedInput = $('scrollSpeed');
+            const speed = speedInput ? +speedInput.value : 1;
+            const eased = Math.min(1, (elapsed / total) * (speed === 1 ? .72 : speed === 3 ? 1.3 : 1));
+            const scrollY = eased * scrollRange;
+            const themeInput = $('backgroundTheme');
+            ctx.fillStyle = themeInput ? themeInput.value : '#090a10';
+            ctx.fillRect(0, 0, VW, VH);
+            // draw pages
+            let y = 0;
+            for (let i = 0; i < pdfPages.length; i++) {
+                const pg = pdfPages[i];
+                const drawY = y - scrollY;
+                if (drawY + pg.height < 0) {
+                    y += pg.height;
+                    continue;
+                }
+                if (drawY > VH) break;
+                ctx.drawImage(pg, 0, drawY, VW, pg.height);
+                y += pg.height;
+            }
+            if ($('lowerThird').checked && $('channelName').value.trim()) {
+                ctx.fillStyle = 'rgba(9,10,16,.82)';
+                ctx.fillRect(28, VH - 88, Math.min(410, VW - 56), 54);
+                ctx.fillStyle = $('brandColor').value || '#e8c688';
+                ctx.fillRect(28, VH - 88, 4, 54);
+                ctx.fillStyle = '#fff';
+                ctx.font = `600 ${Math.max(16,VW/52)}px DM Sans`;
+                ctx.fillText($('channelName').value, 50, VH - 54);
+            }
+            if (logoImage && logoImage.complete) {
+                ctx.globalAlpha = .9;
+                ctx.drawImage(logoImage, VW - 90, 24, 62, 62);
+                ctx.globalAlpha = 1;
+            }
+            if (pipVideo && pipVideo.readyState >= 2) {
+                const pipChip = document.querySelector('#pipPosition .chip.active');
+                const pos = pipChip ? pipChip.dataset.pos : 'br';
+                const size = Math.min(VW, VH) * .22;
+                let px = VW - size - 28,
+                    py = VH - size - 28;
+                if (pos === 'bl') px = 28;
+                if (pos === 'side') {
+                    px = VW - size - 24;
+                    py = (VH - size) / 2;
+                }
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(px + size / 2, py + size / 2, size / 2, 0, Math.PI * 2);
+                ctx.clip();
+                ctx.drawImage(pipVideo, px, py, size, size);
+                ctx.restore();
+                ctx.strokeStyle = $('brandColor').value || '#e8c688';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(px + size / 2, py + size / 2, size / 2, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            const captions = $('captions');
+            const voiceTextEl = $('voiceText');
+            if (captions && captions.checked && voiceTextEl && voiceTextEl.value.trim()) {
+                const line = voiceTextEl.value.trim().slice(0, 72);
+                ctx.font = `600 ${Math.max(14,VW/64)}px DM Sans`;
+                const tw = ctx.measureText(line).width;
+                ctx.fillStyle = 'rgba(0,0,0,.72)';
+                ctx.fillRect((VW - tw) / 2 - 14, VH - 52, tw + 28, 30);
+                ctx.fillStyle = '#fff';
+                ctx.fillText(line, (VW - tw) / 2, VH - 31);
+            }
+            // mirror to preview
+            prevCtx.drawImage(out, 0, 0, previewCanvas.width, previewCanvas.height);
+        }
+
+        requestAnimationFrame(frame);
+    });
+
+    // wait for recorder to flush
+    await new Promise(r => {
+        recorder.onstop = () => {
+            videoBlob = new Blob(chunks, {
+                type: mime
+            });
+            r();
+        };
+        if (recorder.state === 'inactive') recorder.onstop();
+    });
+
+if (audioCtx) {
+    if (sourceNode) sourceNode.stop();
+    if (voiceSource) voiceSource.stop();
+    audioCtx.close();
+}
+    if (pipVideo) {
+        pipVideo.pause();
+        URL.revokeObjectURL(pipUrl);
+    }
+}
+
+// ── Main generate flow ──
+makeBtn.addEventListener('click', async () => {
+    makeBtn.disabled = true;
+    videoBlob = null;
+    dlBtn.classList.remove('show');
+    resetBtn.classList.remove('show');
+    progCard.classList.add('show');
+    progFill.style.width = '0%';
+    progTime.textContent = '0:00 / ' + fmtTime(getTotalMs());
+    setSt('⚙️ Processing — please keep this tab open…', 'run');
+
+    try {
+        await prerenderPages();
+        await composeAndRecord();
+
+        // success
+        setEq(false);
+        progFill.style.width = '100%';
+        progSub.textContent = '✅ Video ready!';
+        progTime.textContent = fmtTime(getTotalMs()) + ' / ' + fmtTime(getTotalMs());
+        setSt(videoBlob.type.includes('mp4') ? '✅ Your MP4 is ready to download.' : '✅ Your video is ready to download as WebM (browser-compatible export).', 'ok');
+        dlBtn.classList.add('show');
+        resetBtn.classList.add('show');
+        triggerDownload();
+
+    } catch (err) {
+        console.error(err);
+        setSt('❌ Error: ' + err.message, 'err');
+        progSub.textContent = 'Something went wrong — see console for details.';
+        setEq(false);
+        makeBtn.disabled = false;
+    }
+});
+
+// ── Download ──
+function triggerDownload() {
+    if (!videoBlob) return;
+    const url = URL.createObjectURL(videoBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    const baseName = (pdfFile ? pdfFile.name.replace('.pdf', '') : 'eduscroll_video');
+    const ext = videoBlob.type.includes('mp4') ? 'mp4' : 'webm';
+    a.download = baseName + '_video.' + ext;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+dlBtn.addEventListener('click', triggerDownload);
+
+// ── Reset ──
+resetBtn.addEventListener('click', () => {
+    videoBlob = null;
+    pdfPages = [];
+    renderStage.innerHTML = '';
+    pdfFile = null;
+    musicFile = null;
+    pdfName.textContent = 'Click or drag PDF here';
+    musicName.textContent = 'Click or drag music here';
+    $('pdfZone').classList.remove('done');
+    $('musicZone').classList.remove('done');
+    pdfInput.value = '';
+    musicInput.value = '';
+    bgAudio.src = '';
+    progCard.classList.remove('show');
+    previewWrap.classList.remove('show');
+    progFill.style.width = '0%';
+    dlBtn.classList.remove('show');
+    resetBtn.classList.remove('show');
+    makeBtn.disabled = true;
+    setEq(false);
+    setSt('Upload a PDF to begin. Music is optional.', '');
+});
+
+updateDurDisp();
+updateQuality();
+updateExportSummary();
+  </script>
+ <script src="site-chrome.js"></script>
+<script src="handoff.js"></script>
+</body>
+</html>
+
